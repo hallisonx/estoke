@@ -30,4 +30,10 @@ export class ProdutoService {
   atualizar(id: number, produto: NovoProduto): Observable<void> {
     return this.http.put<void>(`${this.endpoint}/${id}`, produto);
   }
+
+  excluir(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.endpoint}/${id}`, {
+      body: { ativo: false },
+    });
+  }
 }

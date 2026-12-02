@@ -29,6 +29,7 @@ describe('FabricanteService', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '83999999999',
+      ativo: true,
     };
     let response: Fabricante[] | undefined;
 
@@ -50,6 +51,7 @@ describe('FabricanteService', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '83999999999',
+      ativo: true,
     };
     service.salvar(fabricante).subscribe();
 
@@ -66,12 +68,22 @@ describe('FabricanteService', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '83999999999',
+      ativo: true,
     };
     service.atualizar(1, fabricante).subscribe();
 
     const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes/1`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(fabricante);
+    request.flush(null);
+  });
+
+  it('deletes a manufacturer with DELETE /fabricantes/{id}', () => {
+    service.excluir(1).subscribe();
+
+    const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes/1`);
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toEqual({ ativo: false });
     request.flush(null);
   });
 });

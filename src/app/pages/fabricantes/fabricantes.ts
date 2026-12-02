@@ -45,7 +45,9 @@ export class Fabricantes implements OnInit {
   readonly fabricantes = signal<Fabricante[]>([]);
   readonly carregandoLista = signal(false);
   readonly salvando = signal(false);
+  readonly excluindo = signal(false);
   readonly editandoId = signal<number | null>(null);
+  readonly fabricanteParaExcluir = signal<Fabricante | null>(null);
   readonly mensagemErro = signal('');
   readonly mensagemSucesso = signal('');
   formulario: NovoFabricante = this.novoFormulario();
@@ -91,7 +93,7 @@ export class Fabricantes implements OnInit {
     }
 
     const editandoId = this.editandoId();
-    const fabricante = { ...this.formulario, cnpj, telefone };
+    const fabricante = { ...this.formulario, cnpj, telefone, ativo: this.formulario.ativo };
     this.salvando.set(true);
 
     try {
@@ -131,6 +133,7 @@ export class Fabricantes implements OnInit {
       estado: fabricante.estado,
       cidade: fabricante.cidade,
       telefone: this.formatarTelefone(fabricante.telefone),
+      ativo: fabricante.ativo,
     };
     this.mensagemErro.set('');
     this.mensagemSucesso.set('');
@@ -147,6 +150,49 @@ export class Fabricantes implements OnInit {
     this.mensagemSucesso.set('');
   }
 
+  solicitarExclusao(fabricante: Fabricante): void {
+    if (fabricante.ativo && !this.excluindo()) {
+      this.fabricanteParaExcluir.set(fabricante);
+      this.mensagemErro.set('');
+      this.mensagemSucesso.set('');
+    }
+  }
+
+  cancelarExclusao(): void {
+    if (!this.excluindo()) {
+      this.fabricanteParaExcluir.set(null);
+    }
+  }
+
+  async confirmarExclusao(): Promise<void> {
+    const fabricante = this.fabricanteParaExcluir();
+    if (!fabricante || !fabricante.ativo || this.excluindo()) {
+      return;
+    }
+
+    this.mensagemErro.set('');
+    this.mensagemSucesso.set('');
+    this.excluindo.set(true);
+
+    try {
+      await firstValueFrom(this.fabricanteService.excluir(fabricante.id));
+
+      this.fabricanteParaExcluir.set(null);
+      this.fabricantes.update((fabricantes) =>
+        fabricantes.map((item) => (item.id === fabricante.id ? { ...item, ativo: false } : item)),
+      );
+      if (this.editandoId() === fabricante.id) {
+        this.cancelarEdicao();
+      }
+      this.mensagemSucesso.set('Fabricante excluído com sucesso.');
+      await this.carregarFabricantes();
+    } catch (error: unknown) {
+      this.mensagemErro.set(this.mensagemDaFalha(error, 'Não foi possível excluir o fabricante.'));
+    } finally {
+      this.excluindo.set(false);
+    }
+  }
+
   private novoFormulario(): NovoFabricante {
     return {
       nome: '',
@@ -154,6 +200,14 @@ export class Fabricantes implements OnInit {
       estado: '',
       cidade: '',
       telefone: '',
+      ativo: true,
+    };
+  }
+
+  atualizarAtivo(ativo: boolean): void {
+    this.formulario = {
+      ...this.formulario,
+      ativo,
     };
   }
 

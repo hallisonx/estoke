@@ -22,4 +22,10 @@ export class ClienteService {
   atualizar(id: number, cliente: NovoCliente): Observable<void> {
     return this.http.put<void>(`${this.endpoint}/${id}`, cliente);
   }
+
+  excluir(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.endpoint}/${id}`, {
+      body: { ativo: false },
+    });
+  }
 }

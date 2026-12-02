@@ -16,7 +16,9 @@ export class Clientes implements OnInit {
   readonly clientes = signal<Cliente[]>([]);
   readonly carregandoLista = signal(false);
   readonly salvando = signal(false);
+  readonly excluindo = signal(false);
   readonly editandoId = signal<number | null>(null);
+  readonly clienteParaExcluir = signal<Cliente | null>(null);
   readonly mensagemErro = signal('');
   readonly mensagemSucesso = signal('');
   formulario: NovoCliente = this.novoFormulario();
@@ -118,6 +120,49 @@ export class Clientes implements OnInit {
     this.editandoId.set(null);
     this.mensagemErro.set('');
     this.mensagemSucesso.set('');
+  }
+
+  solicitarExclusao(cliente: Cliente): void {
+    if (cliente.ativo && !this.excluindo()) {
+      this.clienteParaExcluir.set(cliente);
+      this.mensagemErro.set('');
+      this.mensagemSucesso.set('');
+    }
+  }
+
+  cancelarExclusao(): void {
+    if (!this.excluindo()) {
+      this.clienteParaExcluir.set(null);
+    }
+  }
+
+  async confirmarExclusao(): Promise<void> {
+    const cliente = this.clienteParaExcluir();
+    if (!cliente || !cliente.ativo || this.excluindo()) {
+      return;
+    }
+
+    this.mensagemErro.set('');
+    this.mensagemSucesso.set('');
+    this.excluindo.set(true);
+
+    try {
+      await firstValueFrom(this.clienteService.excluir(cliente.id));
+
+      this.clienteParaExcluir.set(null);
+      this.clientes.update((clientes) =>
+        clientes.map((item) => (item.id === cliente.id ? { ...item, ativo: false } : item)),
+      );
+      if (this.editandoId() === cliente.id) {
+        this.cancelarEdicao();
+      }
+      this.mensagemSucesso.set('Cliente excluído com sucesso.');
+      await this.carregarClientes();
+    } catch (error: unknown) {
+      this.mensagemErro.set(this.mensagemDaFalha(error, 'Não foi possível excluir o cliente.'));
+    } finally {
+      this.excluindo.set(false);
+    }
   }
 
   atualizarCpf(valor: string): void {

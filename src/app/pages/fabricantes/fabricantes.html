@@ -72,6 +72,16 @@
       />
     </label>
 
+    <label class="ativo-field">
+      <input
+        name="ativo"
+        type="checkbox"
+        [ngModel]="formulario.ativo"
+        (ngModelChange)="atualizarAtivo($event)"
+      />
+      Fabricante ativo
+    </label>
+
     <div class="wide-field form-actions">
       <button class="primary-button" type="submit" [disabled]="salvando()">
         {{
@@ -106,47 +116,114 @@
       <table>
         <thead>
           <tr>
+            <th>Ações</th>
             <th>Nome</th>
             <th>CNPJ</th>
             <th>Estado</th>
             <th>Cidade</th>
             <th>Telefone</th>
-            <th>Ações</th>
+            <th>Ativo</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let fabricante of fabricantes()">
+          <tr
+            *ngFor="let fabricante of fabricantes()"
+            [class.fabricante-inativo]="!fabricante.ativo"
+          >
+            <td>
+              <div class="actions-cell">
+                <button
+                  type="button"
+                  class="edit-button"
+                  title="Editar fabricante"
+                  [attr.aria-label]="'Editar fabricante ' + fabricante.nome"
+                  (click)="editar(fabricante)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="delete-button"
+                  title="Excluir fabricante"
+                  [attr.aria-label]="'Excluir fabricante ' + fabricante.nome"
+                  [disabled]="!fabricante.ativo || excluindo()"
+                  (click)="solicitarExclusao(fabricante)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                  </svg>
+                </button>
+              </div>
+            </td>
             <td>{{ fabricante.nome }}</td>
             <td>{{ formatarCnpj(fabricante.cnpj) }}</td>
             <td>{{ fabricante.estado }}</td>
             <td>{{ fabricante.cidade }}</td>
             <td>{{ formatarTelefone(fabricante.telefone) }}</td>
-            <td>
-              <button
-                type="button"
-                class="edit-button"
-                title="Editar fabricante"
-                [attr.aria-label]="'Editar fabricante ' + fabricante.nome"
-                (click)="editar(fabricante)"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
-                </svg>
-              </button>
-            </td>
+            <td>{{ fabricante.ativo ? 'Sim' : 'Não' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
   </section>
+
+  <div
+    *ngIf="fabricanteParaExcluir() as fabricante"
+    class="confirmation-backdrop"
+    (click)="cancelarExclusao()"
+  >
+    <section
+      class="confirmation-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmar-exclusao-fabricante-titulo"
+      aria-describedby="confirmar-exclusao-fabricante-descricao"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 id="confirmar-exclusao-fabricante-titulo">Excluir fabricante?</h3>
+      <p id="confirmar-exclusao-fabricante-descricao">
+        Deseja realmente excluir o fabricante "{{ fabricante.nome }}"?
+      </p>
+      <div class="confirmation-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="excluindo()"
+          (click)="cancelarExclusao()"
+        >
+          Não
+        </button>
+        <button
+          type="button"
+          class="delete-confirm-button"
+          [disabled]="excluindo()"
+          (click)="confirmarExclusao()"
+        >
+          {{ excluindo() ? 'Excluindo...' : 'Sim' }}
+        </button>
+      </div>
+    </section>
+  </div>
 </section>

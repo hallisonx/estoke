@@ -1,0 +1,195 @@
+.vendas-page h2,
+.vendas-page h3,
+.painel h3 {
+  margin: 0 0 16px;
+  color: #0d47a1;
+}
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.cabecalho h2 {
+  margin: 0;
+}
+.painel {
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #f7faff;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+}
+fieldset.painel {
+  min-width: 0;
+}
+legend {
+  padding: 0 4px;
+  color: #0d47a1;
+  font-weight: 600;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.grade h3,
+.largura-total {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #34495e;
+  font-weight: 600;
+}
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #c7d2df;
+  border-radius: 7px;
+  background: white;
+  font: inherit;
+}
+textarea {
+  resize: vertical;
+}
+.tabela {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #dce5ef;
+  white-space: nowrap;
+}
+th {
+  background: #f1f7fd;
+  color: #0d47a1;
+}
+td input {
+  min-width: 90px;
+}
+.acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.primario,
+.secundario,
+.perigo {
+  display: inline-block;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.primario {
+  background: #1976d2;
+  color: white;
+}
+.primario:hover:not(:disabled) {
+  background: #1565c0;
+}
+.secundario {
+  background: #e4f0fc;
+  color: #0d47a1;
+}
+.perigo {
+  background: #b42318;
+  color: white;
+}
+.acao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  padding: 0;
+}
+.acao-icone svg {
+  width: 18px;
+  height: 18px;
+}
+.acao-icone:focus-visible {
+  outline: 2px solid #1976d2;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.link-perigo {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #b42318;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.erro {
+  color: #b42318;
+}
+.sucesso {
+  color: #187347;
+}
+.status {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e4f0fc;
+  color: #0d47a1;
+  font-weight: 600;
+}
+.status[data-status='FINALIZADA'] {
+  background: #d9f3e3;
+  color: #187347;
+}
+.status[data-status='CANCELADA'] {
+  background: #fce8e6;
+  color: #b42318;
+}
+.pagamento {
+  margin: 16px 0;
+}
+.desconto-geral {
+  max-width: 220px;
+  margin-top: 16px;
+}
+.observacao {
+  margin-bottom: 16px;
+}
+.confirmacao {
+  margin-top: 16px;
+}
+.paginacao {
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .cabecalho {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .painel {
+    padding: 16px;
+  }
+}

@@ -99,14 +99,24 @@
       <input
         name="codigoBarras"
         type="text"
+        inputmode="numeric"
         maxlength="200"
-        [(ngModel)]="formulario.codigoBarras"
+        readonly
+        [ngModel]="formulario.codigoBarras"
+        (ngModelChange)="atualizarCodigoBarras($event)"
       />
     </label>
 
     <label>
       QR Code
-      <input name="qrCode" type="text" maxlength="200" [(ngModel)]="formulario.qrCode" />
+      <input
+        name="qrCode"
+        type="text"
+        maxlength="200"
+        readonly
+        [ngModel]="formulario.qrCode"
+        (ngModelChange)="atualizarQrCode($event)"
+      />
     </label>
 
     <label class="wide-field">
@@ -168,7 +178,12 @@
     </label>
 
     <label class="ativo-field">
-      <input name="ativo" type="checkbox" [(ngModel)]="formulario.ativo" />
+      <input
+        name="ativo"
+        type="checkbox"
+        [ngModel]="formulario.ativo"
+        (ngModelChange)="atualizarAtivo($event)"
+      />
       Produto ativo
     </label>
 
@@ -193,7 +208,43 @@
       >
         Cancelar edição
       </button>
+      <button
+        class="secondary-button generate-label-button"
+        type="button"
+        [disabled]="!podeGerarEtiqueta()"
+        (click)="abrirEtiqueta()"
+      >
+        Gerar etiqueta
+      </button>
     </div>
+
+    <section
+      class="code-previews wide-field"
+      [class.hidden]="!formulario.codigoBarras && !formulario.qrCode"
+      aria-label="Pré-visualização dos códigos"
+    >
+      <div class="code-preview-item" [class.hidden]="!formulario.codigoBarras">
+        <h4>Código de barras EAN-13</h4>
+        <svg #codigoBarrasSvg role="img" aria-label="Código de barras EAN-13"></svg>
+        <p class="codigo-barras-numero">{{ formulario.codigoBarras }}</p>
+        <p *ngIf="codigoBarrasErro()" class="erro" role="alert">
+          {{ codigoBarrasErro() }}
+        </p>
+      </div>
+      <div class="code-preview-item" [class.hidden]="!formulario.qrCode">
+        <h4>QR Code</h4>
+        <img
+          *ngIf="qrCodeImagem()"
+          [src]="qrCodeImagem()"
+          alt="QR Code do produto"
+          width="180"
+          height="180"
+        />
+        <p *ngIf="qrCodeErro()" class="erro" role="alert">
+          {{ qrCodeErro() }}
+        </p>
+      </div>
+    </section>
   </form>
 
   <section class="produtos-lista" aria-labelledby="produtos-lista-titulo">
@@ -201,60 +252,183 @@
 
     <p *ngIf="carregandoLista()">Consultando produtos...</p>
     <p *ngIf="!carregandoLista() && produtos().length === 0">Nenhum produto cadastrado.</p>
+    <div
+      *ngIf="produtos().length > 0"
+      class="filtros-produtos"
+      role="search"
+      aria-label="Filtros de produtos"
+    >
+      <label>
+        Nome
+        <input
+          name="filtroNome"
+          type="search"
+          placeholder="Filtrar por nome"
+          [ngModel]="filtroNome()"
+          (ngModelChange)="filtroNome.set($event)"
+        />
+      </label>
+      <label>
+        Cor
+        <input
+          name="filtroCor"
+          type="search"
+          placeholder="Filtrar por cor"
+          [ngModel]="filtroCor()"
+          (ngModelChange)="filtroCor.set($event)"
+        />
+      </label>
+      <label>
+        Tamanho
+        <input
+          name="filtroTamanho"
+          type="search"
+          placeholder="Filtrar por tamanho"
+          [ngModel]="filtroTamanho()"
+          (ngModelChange)="filtroTamanho.set($event)"
+        />
+      </label>
+    </div>
 
-    <div class="table-container" *ngIf="produtos().length > 0">
+    <p *ngIf="produtos().length > 0 && produtosFiltrados().length === 0">
+      Nenhum produto encontrado com esses filtros.
+    </p>
+
+    <div class="table-container" *ngIf="produtosFiltrados().length > 0">
       <table>
         <thead>
           <tr>
+            <th>Ações</th>
             <th>Nome</th>
             <th>Cor</th>
             <th>Tamanho</th>
-            <th>Gênero</th>
             <th>Fabricante</th>
             <th>Valor de venda</th>
-            <th>Valor promocional</th>
             <th>Estoque</th>
-            <th>Ativo</th>
-            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let produto of produtos()">
+          <tr *ngFor="let produto of produtosFiltrados()" [class.produto-inativo]="!produto.ativo">
+            <td>
+              <div class="actions-cell">
+                <button
+                  type="button"
+                  class="edit-button"
+                  title="Editar produto"
+                  [attr.aria-label]="'Editar produto ' + produto.nome"
+                  (click)="editar(produto)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="delete-button"
+                  [title]="produto.ativo ? 'Excluir produto' : 'Produto já inativo'"
+                  [attr.aria-label]="'Excluir produto ' + produto.nome"
+                  [disabled]="!produto.ativo || excluindo()"
+                  (click)="solicitarExclusao(produto)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                  </svg>
+                </button>
+              </div>
+            </td>
             <td>{{ produto.nome }}</td>
             <td>{{ produto.cor }}</td>
             <td>{{ produto.tamanho }}</td>
-            <td>{{ produto.genero }}</td>
             <td>{{ nomeFabricante(produto.fabricanteId) }}</td>
             <td>{{ formatarMoeda(produto.valorVenda) }}</td>
-            <td>{{ formatarMoeda(produto.valorPromocional) }}</td>
             <td>{{ produto.quantidadeEstoque }}</td>
-            <td>{{ produto.ativo ? 'Sim' : 'Não' }}</td>
-            <td>
-              <button
-                type="button"
-                class="edit-button"
-                title="Editar produto"
-                [attr.aria-label]="'Editar produto ' + produto.nome"
-                (click)="editar(produto)"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
-                </svg>
-              </button>
-            </td>
           </tr>
         </tbody>
       </table>
     </div>
   </section>
+
+  <div
+    *ngIf="produtoParaExcluir() as produto"
+    class="confirmation-backdrop"
+    (click)="cancelarExclusao()"
+  >
+    <section
+      class="confirmation-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmar-exclusao-titulo"
+      aria-describedby="confirmar-exclusao-descricao"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 id="confirmar-exclusao-titulo">Excluir produto?</h3>
+      <p id="confirmar-exclusao-descricao">
+        Deseja realmente excluir o produto "{{ produto.nome }}"?
+      </p>
+      <div class="confirmation-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="excluindo()"
+          (click)="cancelarExclusao()"
+        >
+          Não
+        </button>
+        <button
+          type="button"
+          class="delete-confirm-button"
+          [disabled]="excluindo()"
+          (click)="confirmarExclusao()"
+        >
+          {{ excluindo() ? 'Excluindo...' : 'Sim' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div
+    *ngIf="etiquetaProduto() as etiqueta"
+    class="etiqueta-modal-backdrop"
+    (click)="fecharEtiqueta()"
+  >
+    <section
+      class="etiqueta-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="etiqueta-modal-titulo"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 id="etiqueta-modal-titulo">Etiqueta do produto</h3>
+      <article class="etiqueta-impressao">
+        <h4>{{ etiqueta.nome }}</h4>
+        <p>Cor: {{ etiqueta.cor }}</p>
+        <p>Tamanho: {{ etiqueta.tamanho }}</p>
+        <img [src]="etiqueta.qrCodeImagem" alt="QR Code do produto" width="180" height="180" />
+      </article>
+      <div class="etiqueta-acoes">
+        <button type="button" class="primary-button" (click)="imprimirEtiqueta()">Imprimir</button>
+        <button type="button" class="secondary-button" (click)="fecharEtiqueta()">Fechar</button>
+      </div>
+    </section>
+  </div>
 </section>

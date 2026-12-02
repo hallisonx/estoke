@@ -1,8 +1,73 @@
 body {
-  font-family: Inter, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-family: Inter, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+@media screen {
+  body {
+    font-size: calc(1rem - 2px);
+  }
+
+  h1 {
+    font-size: calc(2rem - 2px);
+  }
+
+  h2 {
+    font-size: calc(1.5rem - 2px);
+  }
+
+  h3 {
+    font-size: calc(1.17rem - 2px);
+  }
+
+  h4 {
+    font-size: calc(1rem - 2px);
+  }
 }
 
 button,
 input {
   font: inherit;
+}
+
+@media print {
+  body:has(.etiqueta-modal-backdrop) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.etiqueta-modal-backdrop) .etiqueta-modal-backdrop,
+  body:has(.etiqueta-modal-backdrop) .etiqueta-modal,
+  body:has(.etiqueta-modal-backdrop) .etiqueta-impressao,
+  body:has(.etiqueta-modal-backdrop) .etiqueta-impressao * {
+    visibility: visible !important;
+  }
+
+  body:has(.etiqueta-modal-backdrop) .etiqueta-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  body:has(.etiqueta-modal-backdrop) .etiqueta-modal {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 70mm !important;
+    max-width: none !important;
+    padding: 8mm !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body:has(.etiqueta-modal-backdrop) .etiqueta-modal > h3,
+  body:has(.etiqueta-modal-backdrop) .etiqueta-acoes {
+    display: none !important;
+  }
+
+  body:has(.etiqueta-modal-backdrop) .etiqueta-impressao {
+    page-break-inside: avoid;
+  }
 }

@@ -1,0 +1,174 @@
+<section class="vendas-page">
+  <header class="cabecalho">
+    <h2>Detalhes da venda</h2>
+    <a routerLink="/home.html/vendas" class="primario">Voltar</a>
+  </header>
+  <p *ngIf="carregando()">Consultando venda...</p>
+  <p *ngIf="mensagemErro()" class="erro" role="alert">{{ mensagemErro() }}</p>
+  <p *ngIf="mensagemSucesso()" class="sucesso" role="status">{{ mensagemSucesso() }}</p>
+  <ng-container *ngIf="venda() as venda">
+    <section class="painel">
+      <h3>Venda {{ venda.numero }}</h3>
+      <p>Data: {{ venda.dataVenda | date: 'dd/MM/yyyy' }} | Cliente: {{ venda.clienteNome }}</p>
+      <p>
+        Status: <span class="status" [attr.data-status]="venda.status">{{ venda.status }}</span>
+      </p>
+      <p *ngIf="venda.observacao">Observação: {{ venda.observacao }}</p>
+      <div class="acoes">
+        <a
+          *ngIf="venda.status === 'RASCUNHO'"
+          class="secundario"
+          [routerLink]="['/home.html/vendas', venda.id, 'editar']"
+          >Editar rascunho</a
+        >
+        <button
+          *ngIf="venda.status !== 'CANCELADA'"
+          type="button"
+          class="perigo"
+          (click)="confirmarCancelamento.set(true)"
+          [disabled]="processando()"
+        >
+          Cancelar venda
+        </button>
+      </div>
+      <div class="confirmacao" *ngIf="confirmarCancelamento()" role="alert">
+        <p>
+          Confirma o cancelamento? O estoque de vendas finalizadas será reposto. Pagamentos não
+          serão estornados automaticamente.
+        </p>
+        <div class="acoes">
+          <button type="button" class="perigo" (click)="cancelar()" [disabled]="processando()">
+            Confirmar</button
+          ><button
+            type="button"
+            class="secundario"
+            (click)="confirmarCancelamento.set(false)"
+            [disabled]="processando()"
+          >
+            Voltar
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="painel">
+      <h3>Produtos</h3>
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Código</th>
+              <th>Quantidade</th>
+              <th>Unitário</th>
+              <th>Desconto</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of venda.itens">
+              <td>{{ item.produtoNome }}</td>
+              <td>{{ item.produtoId }}</td>
+              <td>{{ item.quantidade }}</td>
+              <td>{{ item.valorUnitario | moedaVenda }}</td>
+              <td>{{ item.desconto | moedaVenda }}</td>
+              <td>{{ item.valorTotal | moedaVenda }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <app-resumo-venda
+      [subtotal]="centavos(venda.valorBruto)"
+      [descontos]="descontos(venda)"
+      [total]="centavos(venda.valorTotal)"
+      [pago]="pago(venda)"
+    />
+    <section class="painel">
+      <h3>Pagamentos</h3>
+      <p *ngIf="!venda.pagamentos.length">Nenhum pagamento registrado.</p>
+      <div class="tabela" *ngIf="venda.pagamentos.length">
+        <table>
+          <thead>
+            <tr>
+              <th>Forma</th>
+              <th>Valor</th>
+              <th>Data</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of venda.pagamentos">
+              <td>{{ nomeForma(item.formaPagamento) }}</td>
+              <td>{{ item.valor | moedaVenda }}</td>
+              <td>{{ item.dataPagamento ? (item.dataPagamento | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>{{ item.status === 'PAGO' ? 'Pago' : 'Pendente' }}</td>
+              <td>
+                <button
+                  *ngIf="venda.status === 'FINALIZADA' && item.status === 'PENDENTE'"
+                  type="button"
+                  class="secundario"
+                  (click)="confirmarPagamento(item.id)"
+                  [disabled]="processando()"
+                >
+                  Confirmar pagamento
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <form
+        class="grade pagamento"
+        *ngIf="venda.status === 'FINALIZADA'"
+        (ngSubmit)="adicionarPagamento()"
+      >
+        <h3>Registrar pagamento</h3>
+        <label
+          >Forma
+          <select name="forma" [(ngModel)]="pagamento.formaPagamento">
+            <option *ngFor="let forma of formasPagamento" [value]="forma.valor">
+              {{ forma.nome }}
+            </option>
+          </select></label
+        >
+        <label
+          >Valor
+          <input name="valor" type="number" min="0.01" step="0.01" [(ngModel)]="pagamento.valor"
+        /></label>
+        <label>Data <input name="data" type="date" [(ngModel)]="pagamento.dataPagamento" /></label>
+        <label
+          >Status
+          <select name="status" [(ngModel)]="pagamento.status">
+            <option value="PAGO">Pago</option>
+            <option value="PENDENTE">Pendente</option>
+          </select></label
+        >
+        <button type="submit" class="primario" [disabled]="processando()">Registrar</button>
+      </form>
+    </section>
+    <section class="painel">
+      <h3>Histórico</h3>
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Status anterior</th>
+              <th>Novo status</th>
+              <th>Observação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of venda.historico">
+              <td>{{ item.dataAlteracao | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ item.statusAnterior || '—' }}</td>
+              <td>{{ item.statusNovo }}</td>
+              <td>{{ item.observacao || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</section>

@@ -1,5 +1,11 @@
 # Estoke
 
+## Vendas
+
+Acesse **Vendas** no menu após autenticar. É possível criar e editar rascunhos, consultar vendas, finalizar com pagamento parcial e cancelar. A finalização baixa o estoque; o cancelamento de venda finalizada o repõe. Pagamentos registrados são preservados e não são estornados automaticamente.
+
+O módulo depende dos endpoints de vendas da API `estoke-api` descritos no README do backend. A pesquisa de clientes usa nome e CPF; o cadastro atual não possui CNPJ.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
 ## Development server
@@ -11,6 +17,18 @@ ng serve
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+### Access from the local network
+
+To access the development server from another machine, start it with:
+
+```bash
+npm start -- --host 0.0.0.0
+```
+
+Open `http://192.168.0.20:4200/` from the other machine. If the server's IP changes, update both `allowedHosts` lists in `angular.json` and restart the server. Allow port 4200 through the server's firewall if necessary. Only expose the development server on a trusted network.
+
+The frontend currently connects to the API at `http://localhost:8080`, which refers to the machine running the browser. Accessing the frontend from another machine therefore also requires an API reachable from that machine and a suitable frontend API URL and backend CORS configuration.
 
 ## Code scaffolding
 

@@ -1,0 +1,159 @@
+<section class="vendas-page">
+  <header class="cabecalho">
+    <h2>{{ vendaId ? 'Editar venda ' + vendaId : 'Nova venda' }}</h2>
+    <a routerLink="/home.html/vendas">Voltar</a>
+  </header>
+  <p *ngIf="carregando()">Carregando dados...</p>
+  <p *ngIf="mensagemErro()" class="erro" role="alert">{{ mensagemErro() }}</p>
+  <p *ngIf="mensagemSucesso()" class="sucesso" role="status">{{ mensagemSucesso() }}</p>
+  <form *ngIf="disponivel" (ngSubmit)="salvar()">
+    <section class="painel grade">
+      <h3>Identificação</h3>
+      <p class="largura-total">Número: {{ vendaId || 'gerado ao salvar' }}</p>
+      <label
+        >Data da venda <input name="dataVenda" type="date" [(ngModel)]="dataVenda" required
+      /></label>
+      <label
+        >Pesquisar cliente por nome ou CPF <input name="buscaCliente" [(ngModel)]="buscaCliente"
+      /></label>
+      <label
+        >Cliente obrigatório
+        <select name="clienteId" [(ngModel)]="clienteId" required>
+          <option [ngValue]="null">Selecione um cliente</option>
+          <option *ngFor="let cliente of clientesFiltrados" [ngValue]="cliente.id">
+            {{ cliente.nome }} — {{ cliente.cpf }}
+          </option>
+        </select>
+      </label>
+    </section>
+    <p *ngIf="!clienteSelecionado">Selecione um cliente para continuar a venda.</p>
+    <fieldset class="painel" [disabled]="!clienteSelecionado || salvando()">
+      <legend>Produtos</legend>
+      <div class="grade">
+        <label
+          >Pesquisar por nome, código ou código de barras
+          <input name="buscaProduto" [(ngModel)]="buscaProduto" (ngModelChange)="produtoId = null"
+        /></label>
+        <label
+          >Produto
+          <select name="produtoId" [(ngModel)]="produtoId">
+            <option [ngValue]="null">Selecione um produto</option>
+            <option *ngFor="let produto of produtosFiltrados" [ngValue]="produto.id">
+              {{ produto.id }} — {{ produto.nome }} ({{ produto.cor }}, {{ produto.tamanho }})
+            </option>
+          </select>
+        </label>
+        <button type="button" class="secundario" (click)="adicionarProduto()">
+          Adicionar produto
+        </button>
+      </div>
+      <p *ngIf="!itens.length">Nenhum produto adicionado.</p>
+      <div class="tabela" *ngIf="itens.length">
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Código</th>
+              <th>Quantidade</th>
+              <th>Preço unitário</th>
+              <th>Desconto</th>
+              <th>Total</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of itens; let i = index">
+              <td>{{ item.produtoNome }}</td>
+              <td>{{ item.produtoId }}</td>
+              <td>
+                <input
+                  [name]="'quantidade' + i"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [(ngModel)]="item.quantidade"
+                  aria-label="Quantidade"
+                />
+              </td>
+              <td>{{ item.valorUnitario | moedaVenda }}</td>
+              <td>
+                <input
+                  [name]="'descontoItem' + i"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="item.desconto"
+                  aria-label="Desconto do item"
+                />
+              </td>
+              <td>{{ totalItem(item) | moedaVenda }}</td>
+              <td>
+                <button type="button" class="link-perigo" (click)="itens.splice(i, 1)">
+                  Remover
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <label class="desconto-geral"
+        >Desconto geral
+        <input name="desconto" type="number" min="0" step="0.01" [(ngModel)]="desconto"
+      /></label>
+    </fieldset>
+    <fieldset class="painel" [disabled]="!clienteSelecionado || salvando()">
+      <legend>Pagamentos</legend>
+      <p>
+        Pagamentos podem ser parciais. O total registrado, inclusive pendente, não pode superar a
+        venda.
+      </p>
+      <div class="grade pagamento" *ngFor="let pagamento of pagamentos; let i = index">
+        <label
+          >Forma
+          <select [name]="'forma' + i" [(ngModel)]="pagamento.formaPagamento">
+            <option *ngFor="let forma of formasPagamento" [value]="forma.valor">
+              {{ forma.nome }}
+            </option>
+          </select>
+        </label>
+        <label
+          >Valor
+          <input
+            [name]="'valorPagamento' + i"
+            type="number"
+            min="0.01"
+            step="0.01"
+            [(ngModel)]="pagamento.valor"
+        /></label>
+        <label
+          >Data
+          <input [name]="'dataPagamento' + i" type="date" [(ngModel)]="pagamento.dataPagamento"
+        /></label>
+        <label
+          >Status
+          <select [name]="'statusPagamento' + i" [(ngModel)]="pagamento.status">
+            <option value="PAGO">Pago</option>
+            <option value="PENDENTE">Pendente</option>
+          </select></label
+        >
+        <button type="button" class="link-perigo" (click)="pagamentos.splice(i, 1)">
+          Remover pagamento
+        </button>
+      </div>
+      <button type="button" class="secundario" (click)="adicionarPagamento()">
+        Adicionar pagamento
+      </button>
+    </fieldset>
+    <app-resumo-venda [subtotal]="subtotal" [descontos]="descontos" [total]="total" [pago]="pago" />
+    <label class="observacao"
+      >Observação <textarea name="observacao" [(ngModel)]="observacao" maxlength="255"></textarea>
+    </label>
+    <div class="acoes">
+      <button class="primario" type="submit" [disabled]="salvando()">Salvar venda</button>
+      <button class="primario" type="button" (click)="salvar(true)" [disabled]="salvando()">
+        Finalizar venda
+      </button>
+      <a class="secundario" routerLink="/home.html/vendas">Cancelar operação</a>
+    </div>
+  </form>
+</section>

@@ -32,7 +32,7 @@ describe('ProdutoService', () => {
       tipoTecido: 'Algodão',
       fabricanteId: 7,
       gramatura: 180,
-      codigoBarras: '7891234567890',
+      codigoBarras: '7891234567895',
       qrCode: 'produto-camiseta-001',
       detalhes: 'Camiseta básica de manga curta',
       valorCompra: 25.5,
@@ -115,6 +115,15 @@ describe('ProdutoService', () => {
     const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/produtos/1`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(produto);
+    request.flush(null);
+  });
+
+  it('marks products inactive with DELETE /produtos/{id}', () => {
+    service.excluir(1).subscribe();
+
+    const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/produtos/1`);
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toEqual({ ativo: false });
     request.flush(null);
   });
 });

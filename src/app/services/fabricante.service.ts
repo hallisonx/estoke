@@ -22,4 +22,10 @@ export class FabricanteService {
   atualizar(id: number, fabricante: NovoFabricante): Observable<void> {
     return this.http.put<void>(`${this.endpoint}/${id}`, fabricante);
   }
+
+  excluir(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.endpoint}/${id}`, {
+      body: { ativo: false },
+    });
+  }
 }

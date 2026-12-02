@@ -10,7 +10,7 @@
 
 .home-card {
   box-sizing: border-box;
-  width: min(820px, 100%);
+  width: min(1440px, 100%);
   padding: 40px;
   background: white;
   border-radius: 16px;
@@ -28,7 +28,7 @@
 .eyebrow {
   margin: 0 0 8px;
   color: #1976d2;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: bold;
   letter-spacing: 1px;
 }
@@ -36,7 +36,39 @@
 .home-header h1 {
   margin: 0;
   color: #1976d2;
-  font-size: 32px;
+  font-size: 30px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: #1976d2;
+  border-radius: 8px;
+}
+
+.settings-link:hover,
+.settings-link.active {
+  background: #e4f0fc;
+  color: #0d47a1;
+}
+
+.settings-link:focus-visible {
+  outline: 2px solid #1976d2;
+  outline-offset: 2px;
+}
+
+.settings-link svg {
+  width: 24px;
+  height: 24px;
 }
 
 .logout-button {
@@ -46,7 +78,7 @@
   color: white;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .logout-button:hover {
@@ -91,10 +123,11 @@
 
   .home-header {
     align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .home-header h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .logout-button {

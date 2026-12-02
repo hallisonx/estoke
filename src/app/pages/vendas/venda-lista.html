@@ -1,0 +1,93 @@
+<section class="vendas-page">
+  <header class="cabecalho">
+    <h2>Vendas</h2>
+    <a class="primario" routerLink="/home.html/vendas/nova">Nova venda</a>
+  </header>
+  <p class="erro" *ngIf="mensagemErro()" role="alert">{{ mensagemErro() }}</p>
+  <form class="painel grade" (ngSubmit)="consultar()">
+    <label>Número <input name="numero" type="number" min="1" [(ngModel)]="filtros.numero" /></label>
+    <label>Cliente <input name="cliente" [(ngModel)]="filtros.cliente" /></label>
+    <label>Data inicial <input name="inicio" type="date" [(ngModel)]="filtros.inicio" /></label>
+    <label>Data final <input name="fim" type="date" [(ngModel)]="filtros.fim" /></label>
+    <label
+      >Status
+      <select name="status" [(ngModel)]="filtros.status">
+        <option value="">Todos</option>
+        <option value="RASCUNHO">Rascunho</option>
+        <option value="FINALIZADA">Finalizada</option>
+        <option value="CANCELADA">Cancelada</option>
+      </select>
+    </label>
+    <button class="primario" type="submit" [disabled]="carregando()">Pesquisar</button>
+  </form>
+  <p *ngIf="carregando()">Consultando vendas...</p>
+  <ng-container *ngIf="pagina() as resultado">
+    <p *ngIf="!carregando() && resultado.content.length === 0">Nenhuma venda encontrada.</p>
+    <div class="tabela" *ngIf="resultado.content.length">
+      <table>
+        <thead>
+          <tr>
+            <th>Ações</th>
+            <th>Número</th>
+            <th>Data</th>
+            <th>Cliente</th>
+            <th>Itens</th>
+            <th>Total</th>
+            <th>Pagamentos</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let venda of resultado.content">
+            <td class="acoes">
+              <a
+                class="primario acao-icone"
+                [routerLink]="['/home.html/vendas', venda.id]"
+                title="Detalhes da venda"
+                [attr.aria-label]="'Detalhes da venda ' + venda.numero"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </a>
+            </td>
+            <td>{{ venda.numero }}</td>
+            <td>{{ venda.dataVenda | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ venda.clienteNome }}</td>
+            <td>{{ venda.itens.length }}</td>
+            <td>{{ venda.valorTotal | moedaVenda }}</td>
+            <td>
+              <span *ngFor="let pagamento of venda.pagamentos; let ultimo = last"
+                >{{ nomeForma(pagamento.formaPagamento) }}{{ ultimo ? '' : ', ' }}</span
+              ><span *ngIf="!venda.pagamentos.length">—</span>
+            </td>
+            <td>
+              <span class="status" [attr.data-status]="venda.status">{{ venda.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="acoes paginacao" *ngIf="resultado.totalPages > 1">
+      <button
+        class="secundario"
+        type="button"
+        (click)="consultar(resultado.number - 1)"
+        [disabled]="carregando() || resultado.number === 0"
+      >
+        Anterior
+      </button>
+      <span>Página {{ resultado.number + 1 }} de {{ resultado.totalPages }}</span>
+      <button
+        class="secundario"
+        type="button"
+        (click)="consultar(resultado.number + 1)"
+        [disabled]="carregando() || resultado.number + 1 >= resultado.totalPages"
+      >
+        Próxima
+      </button>
+    </div>
+  </ng-container>
+</section>

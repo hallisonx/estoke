@@ -81,4 +81,13 @@ describe('ClienteService', () => {
     expect(request.request.body).toEqual(cliente);
     request.flush(null);
   });
+
+  it('marks a client inactive with DELETE /clientes/{id}', () => {
+    service.excluir(42).subscribe();
+
+    const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/clientes/42`);
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toEqual({ ativo: false });
+    request.flush(null);
+  });
 });

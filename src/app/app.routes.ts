@@ -1,11 +1,13 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { Clientes } from './pages/clientes/clientes';
+import { Configuracoes } from './pages/configuracoes/configuracoes';
 import { Fabricantes } from './pages/fabricantes/fabricantes';
 import { Home } from './pages/home/home';
 import { HomeSection } from './pages/home/home-section';
 import { Login } from './pages/login/login';
 import { Produtos } from './pages/produtos/produtos';
+import { Usuarios } from './pages/usuarios/usuarios';
 
 export const routes: Routes = [
   { path: '', component: Login },
@@ -30,8 +32,7 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
-        component: HomeSection,
-        data: { title: 'Cadastro de Usuários' },
+        component: Usuarios,
       },
       {
         path: 'clientes',
@@ -41,6 +42,14 @@ export const routes: Routes = [
         path: 'fabricantes',
         component: Fabricantes,
       },
+      {
+        path: 'configuracoes',
+        component: Configuracoes,
+      },
+      { path: 'vendas', loadComponent: () => import('./pages/vendas/venda-lista').then((m) => m.VendaLista) },
+      { path: 'vendas/nova', loadComponent: () => import('./pages/vendas/venda-formulario').then((m) => m.VendaFormulario) },
+      { path: 'vendas/:id/editar', loadComponent: () => import('./pages/vendas/venda-formulario').then((m) => m.VendaFormulario) },
+      { path: 'vendas/:id', loadComponent: () => import('./pages/vendas/venda-detalhes').then((m) => m.VendaDetalhes) },
     ],
   },
   { path: '**', redirectTo: '' },

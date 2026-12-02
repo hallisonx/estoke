@@ -5,7 +5,31 @@
         <p class="eyebrow">SISTEMA DE ESTOQUE</p>
         <h1>Bem-vindo!</h1>
       </div>
-      <button class="logout-button" (click)="logout()">Sair</button>
+      <div class="header-actions">
+        <a
+          class="settings-link"
+          routerLink="/home.html/configuracoes"
+          routerLinkActive="active"
+          aria-label="Configurações do sistema"
+          title="Configurações do sistema"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.42 2.45-.08-.02a1.65 1.65 0 0 0-1.74.63l-.05.07h-2.84l-.02-.08a1.65 1.65 0 0 0-1.64-1.1 1.65 1.65 0 0 0-1.64 1.1l-.02.08H7.5l-.05-.07a1.65 1.65 0 0 0-1.74-.63l-.08.02-1.42-2.45.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.77-.54l-.08.02-1.42-2.46.06-.06a1.65 1.65 0 0 0 0-1.92l-.06-.06 1.42-2.46.08.02A1.65 1.65 0 0 0 4.6 7a1.65 1.65 0 0 0-.33-1.82l-.06-.06 1.42-2.45.08.02a1.65 1.65 0 0 0 1.74-.63l.05-.07h2.84l.02.08A1.65 1.65 0 0 0 12 3.17a1.65 1.65 0 0 0 1.64-1.1l.02-.08h2.84l.05.07a1.65 1.65 0 0 0 1.74.63l.08-.02 1.42 2.45-.06.06A1.65 1.65 0 0 0 19.4 7a1.65 1.65 0 0 0 1.77.54l.08-.02 1.42 2.46-.06.06a1.65 1.65 0 0 0 0 1.92l.06.06-1.42 2.46-.08-.02A1.65 1.65 0 0 0 19.4 15z"
+            />
+          </svg>
+        </a>
+        <button class="logout-button" (click)="logout()">Sair</button>
+      </div>
     </header>
 
     <nav class="home-menu" aria-label="Menu principal">
@@ -17,6 +41,7 @@
         Início
       </a>
       <a routerLink="/home.html/produtos" routerLinkActive="active">Produtos</a>
+      <a routerLink="/home.html/vendas" routerLinkActive="active">Vendas</a>
       <a routerLink="/home.html/usuarios" routerLinkActive="active">Usuários</a>
       <a routerLink="/home.html/clientes" routerLinkActive="active">Clientes</a>
       <a routerLink="/home.html/fabricantes" routerLinkActive="active">

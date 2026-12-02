@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Fabricante } from '../../models/fabricante.model';
 import { AUTH_API_BASE_URL } from '../../services/auth.service';
 import { Fabricantes } from './fabricantes';
 
@@ -37,6 +38,7 @@ describe('Fabricantes', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '(83) 99999-9999',
+      ativo: true,
     };
 
     const saving = component.salvar();
@@ -46,6 +48,7 @@ describe('Fabricantes', () => {
       ...component.formulario,
       cnpj: '11222333000181',
       telefone: '83999999999',
+      ativo: true,
     });
     createRequest.flush(null);
     await Promise.resolve();
@@ -60,6 +63,7 @@ describe('Fabricantes', () => {
         estado: 'PB',
         cidade: 'João Pessoa',
         telefone: '83999999999',
+        ativo: true,
       },
     ]);
     await saving;
@@ -70,10 +74,18 @@ describe('Fabricantes', () => {
     expect(fixture.nativeElement.textContent).toContain('Fabricante A');
     expect(fixture.nativeElement.textContent).toContain('11.222.333/0001-81');
     expect(fixture.nativeElement.textContent).toContain('(83) 99999-9999');
+    expect(fixture.nativeElement.querySelector('thead th').textContent.trim()).toBe('Ações');
+    expect(
+      fixture.nativeElement.querySelector('tbody td:first-child .actions-cell'),
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('input[name="ativo"]').checked).toBe(true);
     expect(fixture.nativeElement.querySelector('select[name="estado"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Paraíba (PB)');
     expect(
       fixture.nativeElement.querySelector('button[aria-label="Editar fabricante Fabricante A"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('button[aria-label="Excluir fabricante Fabricante A"]'),
     ).not.toBeNull();
   });
 
@@ -88,6 +100,7 @@ describe('Fabricantes', () => {
         estado: 'PB',
         cidade: 'João Pessoa',
         telefone: '83999999999',
+        ativo: true,
       },
     ]);
     await fixture.whenStable();
@@ -101,7 +114,16 @@ describe('Fabricantes', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '(83) 99999-9999',
+      ativo: true,
     });
+
+    const ativoCheckbox = fixture.nativeElement.querySelector(
+      'input[name="ativo"]',
+    ) as HTMLInputElement;
+    expect(ativoCheckbox.checked).toBe(true);
+    ativoCheckbox.click();
+    fixture.detectChanges();
+    expect(component.formulario.ativo).toBe(false);
 
     component.formulario.nome = 'Fabricante Atualizado';
     const saving = component.salvar();
@@ -113,6 +135,7 @@ describe('Fabricantes', () => {
       estado: 'PB',
       cidade: 'João Pessoa',
       telefone: '83999999999',
+      ativo: false,
     });
     updateRequest.flush(null);
     await Promise.resolve();
@@ -126,6 +149,7 @@ describe('Fabricantes', () => {
         estado: 'PB',
         cidade: 'João Pessoa',
         telefone: '83999999999',
+        ativo: false,
       },
     ]);
     await saving;
@@ -162,5 +186,73 @@ describe('Fabricantes', () => {
 
     httpTesting.expectNone(`${AUTH_API_BASE_URL}/fabricantes`);
     expect(component.mensagemErro()).toBe('O telefone deve conter 11 números.');
+  });
+
+  it('cancels manufacturer deletion when the user chooses Não', async () => {
+    fixture.detectChanges();
+    const listRequest = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes`);
+    listRequest.flush([
+      {
+        id: 1,
+        nome: 'Fabricante A',
+        cnpj: '11222333000181',
+        estado: 'PB',
+        cidade: 'João Pessoa',
+        telefone: '83999999999',
+        ativo: true,
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('.delete-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Deseja realmente excluir o fabricante "Fabricante A"?',
+    );
+
+    fixture.nativeElement.querySelector('.confirmation-actions .secondary-button').click();
+    fixture.detectChanges();
+
+    expect(component.fabricanteParaExcluir()).toBeNull();
+    httpTesting.expectNone(`${AUTH_API_BASE_URL}/fabricantes/1`);
+  });
+
+  it('deletes the manufacturer after the user confirms', async () => {
+    const fabricante: Fabricante = {
+      id: 1,
+      nome: 'Fabricante A',
+      cnpj: '11222333000181',
+      estado: 'PB',
+      cidade: 'João Pessoa',
+      telefone: '83999999999',
+      ativo: true,
+    };
+    fixture.detectChanges();
+    const listRequest = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes`);
+    listRequest.flush([fabricante]);
+    await fixture.whenStable();
+
+    component.solicitarExclusao(fabricante);
+    const deleting = component.confirmarExclusao();
+    const deleteRequest = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes/1`);
+    expect(deleteRequest.request.method).toBe('DELETE');
+    expect(deleteRequest.request.body).toEqual({ ativo: false });
+    deleteRequest.flush(null);
+    await Promise.resolve();
+
+    const refreshRequest = httpTesting.expectOne(`${AUTH_API_BASE_URL}/fabricantes`);
+    refreshRequest.flush([{ ...fabricante, ativo: false }]);
+    await deleting;
+
+    expect(component.fabricantes()).toEqual([{ ...fabricante, ativo: false }]);
+    expect(component.fabricanteParaExcluir()).toBeNull();
+    expect(component.mensagemSucesso()).toBe('Fabricante excluído com sucesso.');
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('tbody tr').classList.contains('fabricante-inativo'),
+    ).toBe(true);
+    expect(fixture.nativeElement.querySelector('tbody tr').textContent).toContain('Não');
+    expect(fixture.nativeElement.querySelector('.delete-button').disabled).toBe(true);
   });
 });
