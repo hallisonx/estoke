@@ -3,14 +3,23 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { routes } from '../../app.routes';
 import { AUTH_API_BASE_URL, AuthService } from '../../services/auth.service';
+import { ClienteService } from '../../services/cliente.service';
 
 describe('Navegação de vendas', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter(routes),
+        { provide: ClienteService, useValue: { listar: () => of([]) } },
+      ],
     });
+    vi.spyOn(TestBed.inject(AuthService), 'session').mockReturnValue(
+      of({ valida: true, login: 'teste', nome: 'Teste', papel: 'ADMIN', expiraEm: '' }),
+    );
   });
 
   afterEach(() => {

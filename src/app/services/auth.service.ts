@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { Papel } from '../models/usuario.model';
 
 export const AUTH_API_BASE_URL = 'http://localhost:8080';
 export const AUTH_LOGIN_URL = `${AUTH_API_BASE_URL}/auth/login`;
@@ -10,6 +11,14 @@ export interface LoginResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
+}
+
+export interface SessionResponse {
+  valida: boolean;
+  login: string;
+  nome: string;
+  papel: Papel;
+  expiraEm: string;
 }
 
 export function isLoginResponse(value: unknown): value is LoginResponse {
@@ -65,6 +74,8 @@ export class AuthService {
   private readonly accessTokenKey = 'estoke.accessToken';
   private readonly tokenTypeKey = 'estoke.tokenType';
   private readonly expiresAtKey = 'estoke.tokenExpiresAt';
+  private readonly papelAtual = signal<Papel | null>(null);
+  readonly papel = this.papelAtual.asReadonly();
 
   login(login: string, senha: string): Observable<unknown> {
     return this.http.post<unknown>(AUTH_LOGIN_URL, {
@@ -73,7 +84,18 @@ export class AuthService {
     });
   }
 
+  session(): Observable<SessionResponse> {
+    return this.http.get<SessionResponse>(`${AUTH_API_BASE_URL}/auth/session`).pipe(
+      tap({
+        next: (sessao) =>
+          this.papelAtual.set(sessao.valida === true && sessao.papel === 'ADMIN' ? 'ADMIN' : null),
+        error: () => this.papelAtual.set(null),
+      }),
+    );
+  }
+
   storeToken(response: LoginResponse): void {
+    this.papelAtual.set(null);
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -96,6 +118,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.papelAtual.set(null);
     if (isPlatformBrowser(this.platformId)) {
       sessionStorage.removeItem(this.accessTokenKey);
       sessionStorage.removeItem(this.tokenTypeKey);

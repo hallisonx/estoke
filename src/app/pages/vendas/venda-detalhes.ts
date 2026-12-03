@@ -4,14 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FORMAS_PAGAMENTO, NovoPagamento, Venda } from '../../models/venda.model';
+import { Cliente } from '../../models/cliente.model';
+import { ClienteService } from '../../services/cliente.service';
 import { VendaService } from '../../services/venda.service';
 import { ResumoVenda } from './resumo-venda';
 import { MoedaVenda } from './moeda-venda';
-import { centavos, mensagemVenda, moedaValida } from './vendas-util';
+import { MoedaInput } from './moeda-input';
+import { centavos, hoje, mensagemVenda, moedaValida } from './vendas-util';
 
 @Component({
   selector: 'app-venda-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, ResumoVenda, MoedaVenda],
+  imports: [CommonModule, FormsModule, RouterLink, ResumoVenda, MoedaVenda, MoedaInput],
   templateUrl: './venda-detalhes.html',
   styleUrl: './vendas.css',
 })
@@ -22,16 +25,19 @@ export class VendaDetalhes implements OnInit {
   readonly mensagemErro = signal('');
   readonly mensagemSucesso = signal('');
   readonly confirmarCancelamento = signal(false);
+  readonly etiquetaAberta = signal(false);
+  readonly clienteEtiqueta = signal<Cliente | null>(null);
   readonly formasPagamento = FORMAS_PAGAMENTO;
   pagamento: Omit<NovoPagamento, 'valor'> & { valor: number | null } = {
     formaPagamento: 'PIX',
     valor: null,
-    dataPagamento: null,
+    dataPagamento: hoje(),
     status: 'PAGO',
   };
 
   constructor(
     private readonly servico: VendaService,
+    private readonly clientes: ClienteService,
     private readonly rota: ActivatedRoute,
   ) {}
 
@@ -68,6 +74,52 @@ export class VendaDetalhes implements OnInit {
     return centavos(valor);
   }
 
+  async abrirEtiqueta(): Promise<void> {
+    const venda = this.venda();
+    if (!venda) return;
+    this.etiquetaAberta.set(true);
+    if (this.clienteEtiqueta()?.id === venda.clienteId) return;
+    this.clienteEtiqueta.set(null);
+    try {
+      const lista = await firstValueFrom(this.clientes.listar());
+      this.clienteEtiqueta.set(lista.find((c) => c.id === venda.clienteId) ?? null);
+    } catch {
+      this.clienteEtiqueta.set(null);
+    }
+  }
+
+  imprimirEtiqueta(): void {
+    const etiqueta = document.querySelector('.recibo-impressao');
+    if (!etiqueta) return;
+    const quadro = document.createElement('iframe');
+    quadro.setAttribute('aria-hidden', 'true');
+    quadro.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(quadro);
+    const doc = quadro.contentDocument;
+    const janela = quadro.contentWindow;
+    if (!doc || !janela) {
+      quadro.remove();
+      return;
+    }
+    doc.open();
+    doc.write(
+      `<!doctype html><html><head><meta charset="utf-8"><title>Etiqueta</title><style>
+        @page { size: 56mm auto; margin: 0; }
+        body { margin: 0; width: 56mm; font-family: 'Courier New', monospace; font-size: 14px; font-weight: bold; line-height: 1.3; color: #000; overflow-wrap: anywhere; }
+        .recibo-impressao { padding: 3mm; }
+        p { margin: 2px 0; }
+        hr { margin: 4px 0; border: 0; border-top: 1px dashed #000; }
+        ul { padding: 0; margin: 0; list-style: none; }
+        .recibo-titulo { font-weight: bold; text-align: center; }
+        .recibo-total { display: flex; justify-content: space-between; font-weight: bold; }
+      </style></head><body>${etiqueta.outerHTML}</body></html>`,
+    );
+    doc.close();
+    janela.onafterprint = () => quadro.remove();
+    janela.focus();
+    janela.print();
+  }
+
   async cancelar(): Promise<void> {
     const venda = this.venda();
     if (!venda || this.processando()) return;
@@ -99,7 +151,12 @@ export class VendaDetalhes implements OnInit {
       'Pagamento registrado.',
     );
     if (sucesso)
-      this.pagamento = { formaPagamento: 'PIX', valor: null, dataPagamento: null, status: 'PAGO' };
+      this.pagamento = {
+        formaPagamento: 'PIX',
+        valor: null,
+        dataPagamento: hoje(),
+        status: 'PAGO',
+      };
   }
 
   async confirmarPagamento(id: number): Promise<void> {

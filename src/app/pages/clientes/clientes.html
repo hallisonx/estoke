@@ -1,5 +1,5 @@
 <section class="clientes-page">
-  <header class="page-header">
+  <header *ngIf="!modoModal" class="page-header">
     <div>
       <p class="eyebrow">CADASTROS</p>
       <h2>Clientes</h2>
@@ -19,8 +19,8 @@
     {{ mensagemSucesso() }}
   </p>
 
-  <form #formularioCliente class="cliente-form" (ngSubmit)="salvar()">
-    <h3>
+  <form *ngIf="!detalheIndisponivel()" #formularioCliente class="cliente-form" (ngSubmit)="salvar()">
+    <h3 *ngIf="!modoModal">
       {{ editandoId() === null ? 'Novo cliente' : 'Editar cliente' }}
     </h3>
 
@@ -62,6 +62,11 @@
       />
     </label>
 
+    <label>
+      E-mail (opcional)
+      <input name="email" type="email" maxlength="254" [(ngModel)]="formulario.email" />
+    </label>
+
     <label class="wide-field">
       Endereço residencial
       <input name="enderecoResidencial" type="text" [(ngModel)]="formulario.enderecoResidencial" />
@@ -72,7 +77,7 @@
       <input name="enderecoTrabalho" type="text" [(ngModel)]="formulario.enderecoTrabalho" />
     </label>
 
-    <label class="ativo-field">
+    <label *ngIf="!modoModal" class="ativo-field">
       <input name="ativo" type="checkbox" [(ngModel)]="formulario.ativo" />
       Cliente ativo
     </label>
@@ -90,6 +95,15 @@
         }}
       </button>
       <button
+        *ngIf="modoModal"
+        class="secondary-button"
+        type="button"
+        [disabled]="salvando()"
+        (click)="cancelado.emit()"
+      >
+        Cancelar
+      </button>
+      <button
         *ngIf="editandoId() !== null"
         class="secondary-button"
         type="button"
@@ -101,7 +115,7 @@
     </div>
   </form>
 
-  <section class="clientes-lista" aria-labelledby="clientes-lista-titulo">
+  <section *ngIf="!modoModal" class="clientes-lista" aria-labelledby="clientes-lista-titulo">
     <h3 id="clientes-lista-titulo">Clientes cadastrados</h3>
 
     <p *ngIf="carregandoLista()">Consultando clientes...</p>
@@ -119,6 +133,7 @@
             <th>Endereço residencial</th>
             <th>Endereço de trabalho</th>
             <th>Telefone</th>
+            <th>E-mail</th>
             <th>Ativo</th>
             <th>Data de cadastro</th>
           </tr>
@@ -179,6 +194,7 @@
             <td>{{ cliente.enderecoResidencial }}</td>
             <td>{{ cliente.enderecoTrabalho }}</td>
             <td>{{ formatarTelefone(cliente.telefone) }}</td>
+            <td>{{ cliente.email || '—' }}</td>
             <td>{{ cliente.ativo ? 'Sim' : 'Não' }}</td>
             <td>{{ formatarData(cliente.dataCadastro) }}</td>
           </tr>

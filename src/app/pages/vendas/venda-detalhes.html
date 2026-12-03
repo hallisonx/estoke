@@ -30,6 +30,9 @@
         >
           Cancelar venda
         </button>
+        <button type="button" class="secundario" (click)="abrirEtiqueta()">
+          Imprimir etiqueta
+        </button>
       </div>
       <div class="confirmacao" *ngIf="confirmarCancelamento()" role="alert">
         <p>
@@ -50,6 +53,45 @@
         </div>
       </div>
     </section>
+    <div class="recibo-backdrop" *ngIf="etiquetaAberta()" (click)="etiquetaAberta.set(false)">
+      <div
+        class="recibo-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="recibo-titulo"
+        (click)="$event.stopPropagation()"
+      >
+        <h3 id="recibo-titulo">Etiqueta da venda</h3>
+        <div class="recibo-impressao">
+          <p class="recibo-titulo">VENDA {{ venda.numero }}</p>
+          <p>Data: {{ venda.dataVenda | date: 'dd/MM/yyyy' }}</p>
+          <hr />
+          <p><strong>Cliente:</strong> {{ venda.clienteNome }}</p>
+          <p *ngIf="clienteEtiqueta() as cliente">
+            <ng-container *ngIf="cliente.telefone"
+              ><strong>Tel:</strong> {{ cliente.telefone }}<br
+            /></ng-container>
+            <ng-container *ngIf="cliente.enderecoResidencial"
+              ><strong>End:</strong> {{ cliente.enderecoResidencial }}</ng-container
+            >
+          </p>
+          <hr />
+          <ul class="recibo-itens">
+            <li *ngFor="let item of venda.itens">{{ item.quantidade }}x {{ item.produtoNome }}</li>
+          </ul>
+          <hr />
+          <p class="recibo-total">
+            <span>TOTAL</span><span>{{ venda.valorTotal | moedaVenda }}</span>
+          </p>
+        </div>
+        <div class="acoes recibo-acoes">
+          <button type="button" class="primario" (click)="imprimirEtiqueta()">Imprimir</button>
+          <button type="button" class="secundario" (click)="etiquetaAberta.set(false)">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
     <section class="painel">
       <h3>Produtos</h3>
       <div class="tabela">
@@ -134,7 +176,7 @@
         >
         <label
           >Valor
-          <input name="valor" type="number" min="0.01" step="0.01" [(ngModel)]="pagamento.valor"
+          <input name="valor" moedaInput inputmode="numeric" [(ngModel)]="pagamento.valor"
         /></label>
         <label>Data <input name="data" type="date" [(ngModel)]="pagamento.dataPagamento" /></label>
         <label

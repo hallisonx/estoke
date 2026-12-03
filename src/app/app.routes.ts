@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
+import { adminGuard } from './guards/admin.guard';
 import { Clientes } from './pages/clientes/clientes';
 import { Configuracoes } from './pages/configuracoes/configuracoes';
 import { Fabricantes } from './pages/fabricantes/fabricantes';
@@ -33,9 +34,14 @@ export const routes: Routes = [
       {
         path: 'usuarios',
         component: Usuarios,
+        canActivate: [adminGuard],
       },
       {
         path: 'clientes',
+        component: Clientes,
+      },
+      {
+        path: 'clientes/:id',
         component: Clientes,
       },
       {

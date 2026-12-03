@@ -6,8 +6,9 @@ export interface Cliente {
   enderecoResidencial: string;
   enderecoTrabalho: string;
   telefone: string;
+  email: string | null;
   ativo: boolean;
   dataCadastro: string;
 }
 
-export type NovoCliente = Omit<Cliente, 'id' | 'dataCadastro'>;
+export type NovoCliente = Omit<Cliente, 'id' | 'dataCadastro' | 'email'> & { email: string };

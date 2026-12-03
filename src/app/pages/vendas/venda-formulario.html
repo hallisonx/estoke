@@ -1,7 +1,7 @@
 <section class="vendas-page">
   <header class="cabecalho">
     <h2>{{ vendaId ? 'Editar venda ' + vendaId : 'Nova venda' }}</h2>
-    <a routerLink="/home.html/vendas">Voltar</a>
+    <a routerLink="/home.html/vendas" class="primario">Voltar</a>
   </header>
   <p *ngIf="carregando()">Carregando dados...</p>
   <p *ngIf="mensagemErro()" class="erro" role="alert">{{ mensagemErro() }}</p>
@@ -14,17 +14,33 @@
         >Data da venda <input name="dataVenda" type="date" [(ngModel)]="dataVenda" required
       /></label>
       <label
-        >Pesquisar cliente por nome ou CPF <input name="buscaCliente" [(ngModel)]="buscaCliente"
+        >Pesquisar cliente por nome ou CPF
+        <input name="buscaCliente" [ngModel]="buscaCliente" (ngModelChange)="atualizarBuscaCliente($event)"
       /></label>
-      <label
-        >Cliente obrigatório
-        <select name="clienteId" [(ngModel)]="clienteId" required>
-          <option [ngValue]="null">Selecione um cliente</option>
-          <option *ngFor="let cliente of clientesFiltrados" [ngValue]="cliente.id">
-            {{ cliente.nome }} — {{ cliente.cpf }}
-          </option>
-        </select>
-      </label>
+      <div class="selecao-cliente" [class.com-cadastro]="buscaCliente.trim() && clientesFiltrados.length === 0">
+        <label
+          >Cliente obrigatório
+          <select name="clienteId" [(ngModel)]="clienteId" [disabled]="atualizandoClientes()" required>
+            <option [ngValue]="null">Selecione um cliente</option>
+            <option *ngFor="let cliente of clientesFiltrados" [ngValue]="cliente.id">
+              {{ cliente.nome }} — {{ cliente.cpf }}
+            </option>
+          </select>
+        </label>
+        <button
+          *ngIf="buscaCliente.trim() && clientesFiltrados.length === 0"
+          type="button"
+          class="secundario"
+          (click)="abrirCadastroCliente()"
+          [disabled]="atualizandoClientes()"
+        >Novo cliente</button>
+      </div>
+      <div *ngIf="erroAtualizacaoClientes()" class="largura-total">
+        <p class="erro" role="alert">{{ erroAtualizacaoClientes() }}</p>
+        <button type="button" class="secundario" (click)="atualizarClientes()" [disabled]="atualizandoClientes()">
+          Atualizar clientes
+        </button>
+      </div>
     </section>
     <p *ngIf="!clienteSelecionado">Selecione um cliente para continuar a venda.</p>
     <fieldset class="painel" [disabled]="!clienteSelecionado || salvando()">
@@ -32,7 +48,7 @@
       <div class="grade">
         <label
           >Pesquisar por nome, código ou código de barras
-          <input name="buscaProduto" [(ngModel)]="buscaProduto" (ngModelChange)="produtoId = null"
+          <input name="buscaProduto" [ngModel]="buscaProduto" (ngModelChange)="atualizarBuscaProduto($event)"
         /></label>
         <label
           >Produto
@@ -79,9 +95,8 @@
               <td>
                 <input
                   [name]="'descontoItem' + i"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  moedaInput
+                  inputmode="numeric"
                   [(ngModel)]="item.desconto"
                   aria-label="Desconto do item"
                 />
@@ -98,7 +113,7 @@
       </div>
       <label class="desconto-geral"
         >Desconto geral
-        <input name="desconto" type="number" min="0" step="0.01" [(ngModel)]="desconto"
+        <input name="desconto" moedaInput inputmode="numeric" [(ngModel)]="desconto"
       /></label>
     </fieldset>
     <fieldset class="painel" [disabled]="!clienteSelecionado || salvando()">
@@ -120,9 +135,8 @@
           >Valor
           <input
             [name]="'valorPagamento' + i"
-            type="number"
-            min="0.01"
-            step="0.01"
+            moedaInput
+            inputmode="numeric"
             [(ngModel)]="pagamento.valor"
         /></label>
         <label
@@ -156,4 +170,19 @@
       <a class="secundario" routerLink="/home.html/vendas">Cancelar operação</a>
     </div>
   </form>
+  <dialog
+    #cadastroClienteDialog
+    class="cadastro-cliente-modal"
+    aria-labelledby="cadastro-cliente-titulo"
+    (cancel)="impedirFechamentoDuranteCadastro($event)"
+    (close)="cadastroClienteAberto.set(false)"
+  >
+    <h2 id="cadastro-cliente-titulo">Cadastrar cliente</h2>
+    <app-clientes
+      *ngIf="cadastroClienteAberto()"
+      [modoModal]="true"
+      (clienteCadastrado)="clienteCriado($event)"
+      (cancelado)="fecharCadastroCliente()"
+    />
+  </dialog>
 </section>

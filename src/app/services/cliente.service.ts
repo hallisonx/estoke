@@ -15,8 +15,8 @@ export class ClienteService {
     return this.http.get<Cliente[]>(this.endpoint);
   }
 
-  criar(cliente: NovoCliente): Observable<void> {
-    return this.http.post<void>(this.endpoint, cliente);
+  criar(cliente: NovoCliente): Observable<Cliente> {
+    return this.http.post<Cliente>(this.endpoint, cliente);
   }
 
   atualizar(id: number, cliente: NovoCliente): Observable<void> {

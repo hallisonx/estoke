@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -11,6 +11,8 @@ import { ProdutoService } from '../../services/produto.service';
 import { VendaService } from '../../services/venda.service';
 import { ResumoVenda } from './resumo-venda';
 import { MoedaVenda } from './moeda-venda';
+import { MoedaInput } from './moeda-input';
+import { Clientes } from '../clientes/clientes';
 import { centavos, hoje, mensagemVenda, moedaValida } from './vendas-util';
 
 type ItemFormulario = {
@@ -25,7 +27,7 @@ type PagamentoFormulario = Omit<NovoPagamento, 'valor'> & { valor: number | null
 
 @Component({
   selector: 'app-venda-formulario',
-  imports: [CommonModule, FormsModule, RouterLink, ResumoVenda, MoedaVenda],
+  imports: [CommonModule, FormsModule, RouterLink, ResumoVenda, MoedaVenda, MoedaInput, Clientes],
   templateUrl: './venda-formulario.html',
   styleUrl: './vendas.css',
 })
@@ -35,6 +37,12 @@ export class VendaFormulario implements OnInit {
   readonly salvando = signal(false);
   readonly mensagemErro = signal('');
   readonly mensagemSucesso = signal('');
+  readonly cadastroClienteAberto = signal(false);
+  readonly atualizandoClientes = signal(false);
+  readonly erroAtualizacaoClientes = signal('');
+  private clienteCadastradoId: number | null = null;
+  @ViewChild('cadastroClienteDialog') private cadastroClienteDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild(Clientes) private cadastroCliente?: Clientes;
   clientes: Cliente[] = [];
   produtos: Produto[] = [];
   clienteId: number | null = null;
@@ -88,9 +96,70 @@ export class VendaFormulario implements OnInit {
     return this.clientes.filter(
       (cliente) =>
         cliente.nome.toLocaleLowerCase('pt-BR').includes(busca) ||
-        (!!digitos && cliente.cpf.replace(/\D/g, '').includes(digitos)) ||
-        cliente.id === this.clienteId,
+        (!!digitos && cliente.cpf.replace(/\D/g, '').includes(digitos)),
     );
+  }
+
+  atualizarBuscaCliente(busca: string): void {
+    this.buscaCliente = busca;
+    if (!busca.trim()) return;
+
+    const encontrados = this.clientesFiltrados;
+    if (encontrados.length === 1) {
+      this.clienteId = encontrados[0].id;
+    } else if (!encontrados.some((cliente) => cliente.id === this.clienteId)) {
+      this.clienteId = null;
+    }
+  }
+
+  abrirCadastroCliente(): void {
+    this.cadastroClienteAberto.set(true);
+    this.cadastroClienteDialog.nativeElement.showModal();
+  }
+
+  fecharCadastroCliente(): void {
+    if (!this.cadastroCliente?.salvando()) {
+      this.cadastroClienteDialog.nativeElement.close();
+      this.cadastroClienteAberto.set(false);
+    }
+  }
+
+  impedirFechamentoDuranteCadastro(evento: Event): void {
+    if (this.cadastroCliente?.salvando()) evento.preventDefault();
+  }
+
+  async clienteCriado(cliente: Cliente | null): Promise<void> {
+    this.clienteCadastradoId = cliente?.id ?? null;
+    this.cadastroClienteDialog.nativeElement.close();
+    this.cadastroClienteAberto.set(false);
+    this.buscaCliente = '';
+    await this.atualizarClientes();
+  }
+
+  async atualizarClientes(): Promise<void> {
+    if (this.atualizandoClientes()) return;
+    this.atualizandoClientes.set(true);
+    this.erroAtualizacaoClientes.set('');
+    try {
+      const clientes = await firstValueFrom(this.clientesService.listar());
+      this.clientes = clientes.filter((cliente) => cliente.ativo);
+      const criado = this.clientes.find((cliente) => cliente.id === this.clienteCadastradoId);
+      if (criado) {
+        this.clienteId = criado.id;
+        this.clienteCadastradoId = null;
+        this.mensagemSucesso.set('Cliente cadastrado e selecionado.');
+      } else if (this.clienteCadastradoId !== null) {
+        this.erroAtualizacaoClientes.set('Cliente cadastrado, mas não foi encontrado entre os clientes ativos.');
+      } else {
+        this.mensagemSucesso.set('Cliente cadastrado. Selecione-o na lista.');
+      }
+    } catch (error: unknown) {
+      this.erroAtualizacaoClientes.set(
+        `Cliente cadastrado. ${mensagemVenda(error, 'Não foi possível atualizar a lista de clientes.')}`,
+      );
+    } finally {
+      this.atualizandoClientes.set(false);
+    }
   }
 
   get produtosFiltrados(): Produto[] {
@@ -101,6 +170,12 @@ export class VendaFormulario implements OnInit {
         String(produto.id).includes(busca) ||
         (produto.codigoBarras || '').includes(busca),
     );
+  }
+
+  atualizarBuscaProduto(busca: string): void {
+    this.buscaProduto = busca;
+    const encontrados = busca.trim() ? this.produtosFiltrados : [];
+    this.produtoId = encontrados.length === 1 ? encontrados[0].id : null;
   }
 
   get clienteSelecionado(): boolean {

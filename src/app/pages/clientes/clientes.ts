@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ClienteService } from '../../services/cliente.service';
 import { Cliente, NovoCliente } from '../../models/cliente.model';
@@ -13,6 +15,12 @@ import { Cliente, NovoCliente } from '../../models/cliente.model';
   templateUrl: './clientes.html',
 })
 export class Clientes implements OnInit {
+  @Input() modoModal = false;
+  @Output() readonly clienteCadastrado = new EventEmitter<Cliente | null>();
+  @Output() readonly cancelado = new EventEmitter<void>();
+  private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly clientes = signal<Cliente[]>([]);
   readonly carregandoLista = signal(false);
   readonly salvando = signal(false);
@@ -21,7 +29,9 @@ export class Clientes implements OnInit {
   readonly clienteParaExcluir = signal<Cliente | null>(null);
   readonly mensagemErro = signal('');
   readonly mensagemSucesso = signal('');
+  readonly detalheIndisponivel = signal(this.rota.snapshot.paramMap.has('id'));
   formulario: NovoCliente = this.novoFormulario();
+  private listaCarregada = false;
 
   @ViewChild('formularioCliente')
   private formularioElement?: ElementRef<HTMLFormElement>;
@@ -29,6 +39,21 @@ export class Clientes implements OnInit {
   constructor(private readonly clienteService: ClienteService) {}
 
   ngOnInit(): void {
+    if (this.modoModal) {
+      this.detalheIndisponivel.set(false);
+      return;
+    }
+    this.rota.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parametros) => {
+      const id = parametros.get('id');
+      if (id === null) {
+        this.detalheIndisponivel.set(false);
+        return;
+      }
+      this.detalheIndisponivel.set(true);
+      if (this.listaCarregada && !this.carregandoLista()) {
+        this.abrirCliente(id);
+      }
+    });
     void this.carregarClientes();
   }
 
@@ -38,6 +63,11 @@ export class Clientes implements OnInit {
 
     try {
       this.clientes.set(await firstValueFrom(this.clienteService.listar()));
+      this.listaCarregada = true;
+      const id = this.rota.snapshot.paramMap.get('id');
+      if (id !== null && this.detalheIndisponivel()) {
+        this.abrirCliente(id);
+      }
     } catch (error: unknown) {
       this.mensagemErro.set(this.mensagemDaFalha(error, 'Não foi possível consultar os clientes.'));
     } finally {
@@ -46,6 +76,7 @@ export class Clientes implements OnInit {
   }
 
   async salvar(): Promise<void> {
+    if (this.salvando()) return;
     this.mensagemErro.set('');
     this.mensagemSucesso.set('');
 
@@ -61,17 +92,30 @@ export class Clientes implements OnInit {
       return;
     }
 
+    const email = this.formulario.email.trim();
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email))) {
+      this.mensagemErro.set('Informe um e-mail válido.');
+      return;
+    }
+
     const editandoId = this.editandoId();
     const cliente = {
       ...this.formulario,
       cpf,
       telefone,
+      email,
     };
     this.salvando.set(true);
 
     try {
       if (editandoId === null) {
-        await firstValueFrom(this.clienteService.criar(cliente));
+        const cadastrado = await firstValueFrom(this.clienteService.criar(cliente));
+        if (this.modoModal) {
+          this.clienteCadastrado.emit(
+            cadastrado && Number.isSafeInteger(cadastrado.id) ? cadastrado : null,
+          );
+          return;
+        }
       } else {
         await firstValueFrom(this.clienteService.atualizar(editandoId, cliente));
       }
@@ -82,6 +126,7 @@ export class Clientes implements OnInit {
         editandoId === null ? 'Cliente cadastrado com sucesso.' : 'Cliente atualizado com sucesso.',
       );
       await this.carregarClientes();
+      this.sairDoDetalhe();
     } catch (error: unknown) {
       this.mensagemErro.set(
         this.mensagemDaFalha(
@@ -105,6 +150,7 @@ export class Clientes implements OnInit {
       enderecoResidencial: cliente.enderecoResidencial,
       enderecoTrabalho: cliente.enderecoTrabalho,
       telefone: this.formatarTelefone(cliente.telefone),
+      email: cliente.email ?? '',
       ativo: cliente.ativo,
     };
     this.mensagemErro.set('');
@@ -120,6 +166,7 @@ export class Clientes implements OnInit {
     this.editandoId.set(null);
     this.mensagemErro.set('');
     this.mensagemSucesso.set('');
+    this.sairDoDetalhe();
   }
 
   solicitarExclusao(cliente: Cliente): void {
@@ -220,6 +267,22 @@ export class Clientes implements OnInit {
     return valor.replace(/\D/g, '');
   }
 
+  private abrirCliente(id: string): void {
+    const cliente = this.clientes().find((item) => String(item.id) === id);
+    if (!cliente) {
+      this.mensagemErro.set('Cliente não encontrado.');
+      return;
+    }
+    this.detalheIndisponivel.set(false);
+    this.editar(cliente);
+  }
+
+  private sairDoDetalhe(): void {
+    if (this.rota.snapshot.paramMap.has('id')) {
+      void this.router.navigate(['/home.html/clientes']);
+    }
+  }
+
   private novoFormulario(): NovoCliente {
     return {
       cpf: '',
@@ -228,6 +291,7 @@ export class Clientes implements OnInit {
       enderecoResidencial: '',
       enderecoTrabalho: '',
       telefone: '',
+      email: '',
       ativo: true,
     };
   }

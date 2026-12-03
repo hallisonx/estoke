@@ -2,3 +2,19 @@
 @if (description) {
   <p class="section-description">{{ description }}</p>
 }
+<section class="aniversariantes" aria-labelledby="aniversariantes-titulo">
+  <h3 id="aniversariantes-titulo">Aniversariantes do dia</h3>
+  @if (carregando()) {
+    <p>Consultando aniversariantes...</p>
+  } @else if (erro()) {
+    <p class="erro" role="alert">{{ erro() }}</p>
+  } @else if (aniversariantes().length === 0) {
+    <p>Nenhum cliente faz aniversário hoje.</p>
+  } @else {
+    <ul>
+      @for (cliente of aniversariantes(); track cliente.id) {
+        <li><a [routerLink]="['/home.html/clientes', cliente.id]">{{ cliente.nome }}</a></li>
+      }
+    </ul>
+  }
+</section>

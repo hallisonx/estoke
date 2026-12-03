@@ -30,6 +30,7 @@ describe('ClienteService', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '11999990000',
+      email: 'maria@example.com',
       ativo: true,
       dataCadastro: '2026-01-10T12:00:00',
     };
@@ -54,14 +55,20 @@ describe('ClienteService', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '11999990000',
+      email: 'maria@example.com',
       ativo: true,
     };
-    service.criar(novoCliente).subscribe();
+    let response: Cliente | undefined;
+    service.criar(novoCliente).subscribe((cliente) => {
+      response = cliente;
+    });
 
     const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/clientes`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(novoCliente);
-    request.flush(null);
+    const cadastrado: Cliente = { ...novoCliente, id: 42, dataCadastro: '2026-01-10T12:00:00' };
+    request.flush(cadastrado);
+    expect(response).toEqual(cadastrado);
   });
 
   it('updates a client with PUT /clientes/{id}', () => {
@@ -72,6 +79,7 @@ describe('ClienteService', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: 'maria@example.com',
       ativo: true,
     };
     service.atualizar(42, cliente).subscribe();

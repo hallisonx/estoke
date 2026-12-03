@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AUTH_API_BASE_URL } from '../../services/auth.service';
 import { Clientes } from './clientes';
 
@@ -12,7 +13,7 @@ describe('Clientes', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Clientes],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Clientes);
@@ -38,6 +39,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '(83) 99999-9999',
+      email: ' maria@example.com ',
       ativo: true,
     };
 
@@ -51,6 +53,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: 'maria@example.com',
       ativo: true,
     });
     createRequest.flush(null);
@@ -67,6 +70,7 @@ describe('Clientes', () => {
         enderecoResidencial: 'Rua A',
         enderecoTrabalho: 'Rua B',
         telefone: '83999999999',
+        email: 'maria@example.com',
         ativo: true,
         dataCadastro: '2026-01-10T12:00:00',
       },
@@ -79,6 +83,7 @@ describe('Clientes', () => {
     expect(fixture.nativeElement.textContent).toContain('Maria Silva');
     expect(fixture.nativeElement.textContent).toContain('123.456.789-00');
     expect(fixture.nativeElement.textContent).toContain('(83) 99999-9999');
+    expect(fixture.nativeElement.textContent).toContain('maria@example.com');
     expect(fixture.nativeElement.textContent).toContain('15/01/1990');
     expect(fixture.nativeElement.textContent).toContain('10/01/2026');
     expect(fixture.nativeElement.querySelector('thead th').textContent.trim()).toBe('Ações');
@@ -104,6 +109,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: 'maria@example.com',
       ativo: true,
       dataCadastro: '2026-01-10T12:00:00',
     };
@@ -120,10 +126,12 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '(83) 99999-9999',
+      email: 'maria@example.com',
       ativo: true,
     });
 
     component.formulario.nome = 'Maria Atualizada';
+    component.formulario.email = 'novo@example.com';
     const saving = component.salvar();
     const updateRequest = httpTesting.expectOne(`${AUTH_API_BASE_URL}/clientes/42`);
     expect(updateRequest.request.method).toBe('PUT');
@@ -134,6 +142,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: 'novo@example.com',
       ativo: true,
     });
     updateRequest.flush(null);
@@ -169,6 +178,40 @@ describe('Clientes', () => {
     expect(component.mensagemErro()).toBe('O CPF deve conter 11 números.');
   });
 
+  it('rejects invalid email and allows an empty optional email', async () => {
+    component.formulario = {
+      cpf: '12345678900',
+      nome: 'Maria',
+      dataNascimento: '1990-01-15',
+      enderecoResidencial: '',
+      enderecoTrabalho: '',
+      telefone: '',
+      email: 'maria@',
+      ativo: true,
+    };
+    await component.salvar();
+    expect(component.mensagemErro()).toBe('Informe um e-mail válido.');
+    httpTesting.expectNone(`${AUTH_API_BASE_URL}/clientes`);
+
+    component.formulario.email = '';
+    const saving = component.salvar();
+    const request = httpTesting.expectOne(`${AUTH_API_BASE_URL}/clientes`);
+    expect(request.request.body.email).toBe('');
+    request.flush(null);
+    await Promise.resolve();
+    httpTesting.expectOne(`${AUTH_API_BASE_URL}/clientes`).flush([]);
+    await saving;
+  });
+
+  it('opens a legacy client without an email as an empty field', () => {
+    component.editar({
+      id: 1, cpf: '12345678900', nome: 'Maria', dataNascimento: '1990-01-15',
+      enderecoResidencial: '', enderecoTrabalho: '', telefone: '', email: null,
+      ativo: true, dataCadastro: '2026-01-01',
+    });
+    expect(component.formulario.email).toBe('');
+  });
+
   it('cancels client deletion when the user chooses Não', async () => {
     const cliente = {
       id: 1,
@@ -178,6 +221,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: null,
       ativo: true,
       dataCadastro: '2026-01-10T12:00:00',
     };
@@ -209,6 +253,7 @@ describe('Clientes', () => {
       enderecoResidencial: 'Rua A',
       enderecoTrabalho: 'Rua B',
       telefone: '83999999999',
+      email: null,
       ativo: true,
       dataCadastro: '2026-01-10T12:00:00',
     };
