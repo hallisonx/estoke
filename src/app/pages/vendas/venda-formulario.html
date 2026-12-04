@@ -79,7 +79,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let item of itens; let i = index">
-              <td>{{ item.produtoNome }}</td>
+              <td>{{ nomeComTamanho(item) }}</td>
               <td>{{ item.produtoId }}</td>
               <td>
                 <input

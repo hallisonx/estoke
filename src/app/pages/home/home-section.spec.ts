@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -58,6 +58,40 @@ describe('Aniversariantes na página inicial', () => {
     expect(harness.routeNativeElement?.querySelector('h3')?.textContent?.trim()).toBe('Editar cliente');
     expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('input[name="nome"]')?.value).toBe('Maria');
     auth.logout();
+  });
+
+  it('habilita o envio de e-mail apenas para quem tem e-mail e informa o resultado', () => {
+    const enviarEmailAniversario = vi.fn().mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 503, error: { mensagem: 'Envio de e-mail não configurado.' },
+    }))).mockReturnValue(of(undefined));
+    TestBed.configureTestingModule({
+      imports: [HomeSection],
+      providers: [provideRouter([]), {
+        provide: ClienteService,
+        useValue: {
+          listar: () => of([cliente, { ...cliente, id: 8, nome: 'Ana', email: 'ana@example.com' }]),
+          enviarEmailAniversario,
+        },
+      }],
+    });
+    const fixture = TestBed.createComponent(HomeSection);
+    fixture.detectChanges();
+    const botoes = fixture.nativeElement.querySelectorAll('button.email-aniversario') as NodeListOf<HTMLButtonElement>;
+    expect(botoes[0].disabled).toBe(true);
+    expect(botoes[1].disabled).toBe(false);
+    expect(botoes[1].querySelector('i.bi-tags')).not.toBeNull();
+
+    botoes[1].click();
+    fixture.detectChanges();
+    expect(enviarEmailAniversario).toHaveBeenCalledWith(8);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+      .toContain('Envio de e-mail não configurado.');
+
+    botoes[1].click();
+    fixture.detectChanges();
+    expect(enviarEmailAniversario).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('E-mail enviado para Ana.');
+    expect(botoes[1].querySelector('i.bi-check2')).not.toBeNull();
   });
 
   it('exibe mensagem quando não há aniversariantes', async () => {

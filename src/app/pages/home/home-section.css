@@ -39,3 +39,37 @@
 .aniversariantes a {
   color: #1976d2;
 }
+
+.aniversariantes .sucesso {
+  color: #187347;
+}
+
+.aniversariantes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.email-aniversario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #e4f0fc;
+  color: #0d47a1;
+  cursor: pointer;
+}
+
+.email-aniversario:hover:not(:disabled) {
+  background: #d0e4f8;
+}
+
+.email-aniversario:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

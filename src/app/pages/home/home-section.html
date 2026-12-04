@@ -11,9 +11,28 @@
   } @else if (aniversariantes().length === 0) {
     <p>Nenhum cliente faz aniversário hoje.</p>
   } @else {
+    @if (mensagemEmail(); as mensagem) {
+      <p [class.erro]="mensagem.erro" [class.sucesso]="!mensagem.erro" [attr.role]="mensagem.erro ? 'alert' : 'status'">
+        {{ mensagem.texto }}
+      </p>
+    }
     <ul>
       @for (cliente of aniversariantes(); track cliente.id) {
-        <li><a [routerLink]="['/home.html/clientes', cliente.id]">{{ cliente.nome }}</a></li>
+        <li>
+          <a [routerLink]="['/home.html/clientes', cliente.id]">{{ cliente.nome }}</a>
+          <button
+            type="button"
+            class="email-aniversario"
+            [disabled]="!possuiEmail(cliente) || enviandoEmailId() !== null"
+            [attr.aria-label]="'Enviar e-mail de aniversário para ' + cliente.nome"
+            [title]="possuiEmail(cliente)
+              ? (emailsEnviados().has(cliente.id) ? 'E-mail já enviado. Clique para reenviar' : 'Enviar e-mail de aniversário')
+              : 'Cliente sem e-mail cadastrado'"
+            (click)="enviarEmailAniversario(cliente)"
+          >
+            <i [class]="emailsEnviados().has(cliente.id) ? 'bi-check2' : 'bi-tags'" aria-hidden="true"></i>
+          </button>
+        </li>
       }
     </ul>
   }

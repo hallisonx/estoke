@@ -183,6 +183,13 @@ button:disabled {
 .sucesso {
   color: #187347;
 }
+.aviso-pendente {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fff4d6;
+  color: #7a4b00;
+  font-weight: 600;
+}
 .status {
   padding: 4px 8px;
   border-radius: 6px;

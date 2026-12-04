@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -21,6 +22,36 @@ export class HomeSection implements OnInit {
   readonly aniversariantes = signal<Cliente[]>([]);
   readonly carregando = signal(true);
   readonly erro = signal('');
+  readonly enviandoEmailId = signal<number | null>(null);
+  readonly emailsEnviados = signal<ReadonlySet<number>>(new Set());
+  readonly mensagemEmail = signal<{ texto: string; erro: boolean } | null>(null);
+
+  possuiEmail(cliente: Cliente): boolean {
+    return typeof cliente.email === 'string' && cliente.email.trim() !== '';
+  }
+
+  enviarEmailAniversario(cliente: Cliente): void {
+    if (!this.possuiEmail(cliente) || this.enviandoEmailId() !== null) {
+      return;
+    }
+    this.enviandoEmailId.set(cliente.id);
+    this.mensagemEmail.set(null);
+    this.clientesService.enviarEmailAniversario(cliente.id).subscribe({
+      next: () => {
+        this.emailsEnviados.update((ids) => new Set(ids).add(cliente.id));
+        this.mensagemEmail.set({ texto: `E-mail enviado para ${cliente.nome}.`, erro: false });
+        this.enviandoEmailId.set(null);
+      },
+      error: (falha: HttpErrorResponse) => {
+        const detalhe = typeof falha.error?.mensagem === 'string' ? ` ${falha.error.mensagem}` : '';
+        this.mensagemEmail.set({
+          texto: `Não foi possível enviar o e-mail para ${cliente.nome}.${detalhe}`,
+          erro: true,
+        });
+        this.enviandoEmailId.set(null);
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.clientesService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

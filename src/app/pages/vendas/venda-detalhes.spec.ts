@@ -60,6 +60,32 @@ describe('VendaDetalhes etiqueta', () => {
 });
 
 describe('VendaDetalhes pagamento', () => {
+  it('avisa quando a venda finalizada tem saldo pendente', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', '5']]) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(VendaDetalhes);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(`${AUTH_API_BASE_URL}/vendas/5`).flush({
+      id: 5, numero: 'V-5', clienteId: 2, clienteNome: 'Maria', dataVenda: '2026-12-01',
+      status: 'FINALIZADA', itens: [], valorBruto: 400, desconto: 0, valorTotal: 400,
+      pagamentos: [{ id: 1, formaPagamento: 'PIX', valor: 200, dataPagamento: null, status: 'PAGO' }],
+      observacao: null, historico: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const aviso = fixture.nativeElement.querySelector('.aviso-pendente') as HTMLElement;
+    expect(aviso.textContent).toContain('pagamento pendente');
+    expect(aviso.textContent).toContain('200,00');
+    http.verify();
+  });
+
   it('formata e registra um pagamento em reais', async () => {
     TestBed.configureTestingModule({
       providers: [

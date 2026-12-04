@@ -1,0 +1,41 @@
+<section class="vendas-page">
+  <header class="cabecalho">
+    <h2>Contas a Receber</h2>
+  </header>
+  <p *ngIf="carregando()">Consultando contas a receber...</p>
+  <p class="erro" *ngIf="mensagemErro()" role="alert">{{ mensagemErro() }}</p>
+  <p *ngIf="!carregando() && !mensagemErro() && contas().length === 0">
+    Nenhum pagamento pendente.
+  </p>
+  <div class="tabela" *ngIf="contas().length">
+    <table>
+      <thead>
+        <tr>
+          <th>Ações</th>
+          <th>Cliente</th>
+          <th>Data da venda</th>
+          <th>Valor pago</th>
+          <th>Valor pendente</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let conta of contas()">
+          <td class="acoes">
+            <a
+              class="primario acao-icone"
+              [routerLink]="['/home.html/vendas', conta.vendaId]"
+              title="Ver venda"
+              [attr.aria-label]="'Ver venda ' + conta.numero"
+            >
+              <i class="bi-search" aria-hidden="true"></i>
+            </a>
+          </td>
+          <td>{{ conta.clienteNome }}</td>
+          <td>{{ conta.dataVenda | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ conta.valorPago | moedaVenda }}</td>
+          <td>{{ conta.valorPendente | moedaVenda }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

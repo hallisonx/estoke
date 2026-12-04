@@ -70,6 +70,10 @@ export class VendaDetalhes implements OnInit {
       .reduce((total, p) => total + centavos(p.valor), 0);
   }
 
+  pendente(venda: Venda): number {
+    return venda.status === 'FINALIZADA' ? centavos(venda.valorTotal) - this.pago(venda) : 0;
+  }
+
   centavos(valor: number): number {
     return centavos(valor);
   }

@@ -195,7 +195,7 @@ describe('VendaFormulario', () => {
 
   it('seleciona o produto único por nome, código ou código de barras', async () => {
     componente.clienteId = 1;
-    componente.produtos.push({ ...componente.produtos[0], id: 33, nome: 'Calça', codigoBarras: '987654321' });
+    componente.produtos.push({ ...componente.produtos[0], id: 33, nome: 'Calça', tamanho: 'P', codigoBarras: '987654321' });
     fixture.detectChanges();
     await fixture.whenStable();
     const busca = fixture.nativeElement.querySelector('input[name="buscaProduto"]') as HTMLInputElement;
@@ -211,9 +211,16 @@ describe('VendaFormulario', () => {
       expect(selecao.selectedOptions[0].textContent).toContain('Calça');
     }
 
-    componente.adicionarProduto();
+    const adicionar = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((botao) => botao.textContent?.includes('Adicionar produto'))!;
+    adicionar.click();
     expect(componente.itens[0].produtoId).toBe(33);
     expect(componente.produtoId).toBeNull();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const tamanho = componente.produtos.find((produto) => produto.id === 33)!.tamanho;
+    expect(fixture.nativeElement.querySelector('tbody td').textContent.trim()).toBe(`Calça (${tamanho})`);
   });
 
   it('limpa a seleção para buscas vazias, sem resultado ou com vários produtos', async () => {

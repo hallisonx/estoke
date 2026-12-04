@@ -14,6 +14,9 @@
         Status: <span class="status" [attr.data-status]="venda.status">{{ venda.status }}</span>
       </p>
       <p *ngIf="venda.observacao">Observação: {{ venda.observacao }}</p>
+      <p class="aviso-pendente" *ngIf="pendente(venda) > 0" role="alert">
+        Esta venda possui pagamento pendente: {{ pendente(venda) / 100 | moedaVenda }}.
+      </p>
       <div class="acoes">
         <a
           *ngIf="venda.status === 'RASCUNHO'"

@@ -23,6 +23,10 @@ export class ClienteService {
     return this.http.put<void>(`${this.endpoint}/${id}`, cliente);
   }
 
+  enviarEmailAniversario(id: number): Observable<void> {
+    return this.http.post<void>(`${this.endpoint}/${id}/email-aniversario`, null);
+  }
+
   excluir(id: number): Observable<void> {
     return this.http.delete<void>(`${this.endpoint}/${id}`, {
       body: { ativo: false },

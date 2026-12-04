@@ -217,6 +217,11 @@ export class VendaFormulario implements OnInit {
     });
   }
 
+  nomeComTamanho(item: ItemFormulario): string {
+    const tamanho = this.produtos.find((produto) => produto.id === item.produtoId)?.tamanho?.trim();
+    return tamanho ? `${item.produtoNome} (${tamanho})` : item.produtoNome;
+  }
+
   get subtotal(): number {
     return this.itens.reduce(
       (total, item) => total + centavos(item.valorUnitario) * (item.quantidade || 0),

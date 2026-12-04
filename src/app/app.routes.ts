@@ -52,6 +52,7 @@ export const routes: Routes = [
         path: 'configuracoes',
         component: Configuracoes,
       },
+      { path: 'contas-a-receber', loadComponent: () => import('./pages/contas-a-receber/contas-a-receber').then((m) => m.ContasAReceber) },
       { path: 'vendas', loadComponent: () => import('./pages/vendas/venda-lista').then((m) => m.VendaLista) },
       { path: 'vendas/nova', loadComponent: () => import('./pages/vendas/venda-formulario').then((m) => m.VendaFormulario) },
       { path: 'vendas/:id/editar', loadComponent: () => import('./pages/vendas/venda-formulario').then((m) => m.VendaFormulario) },
